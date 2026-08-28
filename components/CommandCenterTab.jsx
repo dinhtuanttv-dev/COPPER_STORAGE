@@ -1,4 +1,20 @@
+<<<<<<< HEAD
 import { memo, useMemo, useState, useCallback, useEffect } from 'react';
+=======
+/**
+ * components/CommandCenterTab.jsx (bản 3 — nối pipeline dữ liệu thật)
+ * ─────────────────────────────────────────────────────────────
+ * Props từ index.js: s, ti, mh, verdict, bias, sigLabel, sigCol,
+ * weights, stress, bsEvents, news, loadNews, fetchNews.
+ *
+ * Radar chu kỳ giá & Session Heatmap giờ đọc useSessionStats():
+ *   - dataReady=false (chưa đủ MIN_DAYS ngày dữ liệu) → hiện banner
+ *     "đang tích luỹ dữ liệu Xn/7 ngày", KHÔNG hiện số minh hoạ giả
+ *     (tránh lặp lại lỗi hiển thị số bịa như NaN trước đó).
+ *   - dataReady=true → hiện số thật từ sessionReturns/weekdayReturns.
+ */
+import { memo, useMemo, useState, useCallback } from 'react';
+>>>>>>> f88e31c2016c3983ba8f20f73910d839eb684740
 import { useMarketVerdict } from '../hooks/useMarketVerdict';
 import { useSessionStats } from '../hooks/useSessionStats';
 import TradingViewWidget from './TradingViewWidget';
@@ -42,6 +58,7 @@ const ActionBanner = memo(function ActionBanner({ verdict, bias, sigLabel, sigCo
               ⚠️ Verdict đang lỗi tính toán (NaN) — xem tab Verdict
             </div>
           )}
+<<<<<<< HEAD
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 32, fontWeight: 800, color: sigCol, lineHeight: 1 }}>{finalOk ? verdict.final : '—'}</span>
@@ -161,6 +178,121 @@ function NewsFilter({ news, loadNews, onRefresh }) {
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
           {allTags.map((t) => (
             <button key={t} onClick={() => toggle(t)} style={{ fontSize: 10, padding: '3px 10px', borderRadius: 999, border: '1px solid var(--border)', cursor: 'pointer', background: activeTags.has(t) ? '#378ADD33' : 'transparent', color: activeTags.has(t) ? '#378ADD' : 'var(--muted)' }}>{t}</button>
+=======
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 32, fontWeight: 800, color: sigCol, lineHeight: 1 }}>{finalOk ? verdict.final : '—'}</span>
+            <span style={{ fontSize: 11, color: 'var(--muted)' }}>/100 · Bias {biasOk ? bias : '—'}</span>
+          </div>
+          <div style={{ background: 'var(--border)', borderRadius: 5, height: 8, overflow: 'hidden', marginTop: 6 }}>
+            <div style={{ width: `${finalOk ? Math.max(0, Math.min(100, verdict.final)) : 0}%`, height: '100%', background: sigCol }} />
+          </div>
+        </div>
+        <button onClick={handleCopy} style={{ background: `${sigCol}22`, border: `1px solid ${sigCol}`, color: sigCol, borderRadius: 7, padding: '8px 15px', fontSize: 11, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+          {copied ? '✅ Đã chép' : '📋 Chép setup lệnh'}
+        </button>
+      </div>
+    </Card>
+  );
+});
+
+const DriverBreakdown = memo(function DriverBreakdown({ drivers, summary }) {
+  if (!drivers?.length) return null;
+  return (
+    <Card>
+      <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 6 }}>📊 PHÂN RÃ ĐỘNG LỰC</div>
+      <div style={{ fontSize: 10, color: 'var(--muted)', marginBottom: 10, lineHeight: 1.6 }}>{summary}</div>
+      {drivers.map((d) => {
+        const bar = d.contribution >= 0 ? '#1D9E75' : '#E5484D';
+        return (
+          <div key={d.id} style={{ marginBottom: 8 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, marginBottom: 3 }}>
+              <span style={{ color: 'var(--muted)' }}>{d.label}</span>
+              <span style={{ color: bar, fontWeight: 700 }}>{d.contribution >= 0 ? '+' : ''}{d.contribution}đ</span>
+            </div>
+            <div style={{ background: 'var(--border)', borderRadius: 5, height: 6, overflow: 'hidden' }}>
+              <div style={{ width: `${Math.min(100, Math.abs(d.contribution) * 4)}%`, height: '100%', background: bar }} />
+            </div>
+          </div>
+        );
+      })}
+    </Card>
+  );
+});
+
+const BlackSwanTimeline = memo(function BlackSwanTimeline({ bsEvents }) {
+  const sorted = useMemo(() => [...(bsEvents || [])].sort((a, b) => (b.impact || 0) - (a.impact || 0)), [bsEvents]);
+  return (
+    <Card glow="#BA7517">
+      <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 8 }}>🦢 BLACK SWAN</div>
+      {!sorted.length && <div style={{ fontSize: 10, color: 'var(--muted)' }}>Chưa có dữ liệu.</div>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {sorted.map((e, i) => {
+          const col = e.col || (e.impact > 70 ? '#E5484D' : e.impact > 50 ? '#FF8C42' : '#BA7517');
+          return (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: `${col}12`, border: `1px solid ${col}33`, borderRadius: 8, padding: '7px 10px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: col }}>{e.region}</div>
+                <div style={{ fontSize: 10, color: 'var(--muted)' }}>{e.event}</div>
+              </div>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 800, color: col }}>{e.impact}</div>
+                <div style={{ fontSize: 8, color: 'var(--muted)', textTransform: 'uppercase' }}>{e.bsType}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+});
+
+const SESSION_LABELS = { asia: 'Châu Á', london: 'London', new_york: 'New York', overlap: 'L-NY overlap' };
+
+// ── Radar chu kỳ giá — dùng dữ liệu thật khi dataReady, fallback rõ nhãn khi chưa đủ ──
+const CycleRadar = memo(function CycleRadar({ sessionReturns, dataReady, distinctDays, minDaysRequired }) {
+  if (!dataReady) {
+    return (
+      <Card>
+        <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 6 }}>📈 CHU KỲ GIÁ THEO PHIÊN</div>
+        <div style={{ fontSize: 11, color: 'var(--amber,#BA7517)', background: 'rgba(186,117,23,0.12)', borderRadius: 6, padding: '8px 10px' }}>
+          ⏳ Đang tích luỹ dữ liệu: {distinctDays}/{minDaysRequired} ngày. Radar sẽ hiện số thật khi đủ dữ liệu.
+        </div>
+      </Card>
+    );
+  }
+  const entries = Object.entries(sessionReturns);
+  return (
+    <Card>
+      <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 8 }}>📈 CHU KỲ GIÁ THEO PHIÊN (dữ liệu thật, {distinctDays} ngày)</div>
+      {entries.map(([session, ret]) => (
+        <div key={session} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
+          <span>{SESSION_LABELS[session] || session}</span>
+          <span style={{ color: ret >= 0 ? '#1D9E75' : '#E5484D', fontWeight: 700 }}>{ret >= 0 ? '+' : ''}{ret.toFixed(2)}%</span>
+        </div>
+      ))}
+    </Card>
+  );
+});
+
+const NewsFilter = memo(function NewsFilter({ news, loadNews, onRefresh }) {
+  const allTags = useMemo(() => { const set = new Set(); (news || []).forEach((n) => (n.tags || []).forEach((t) => set.add(t))); return [...set]; }, [news]);
+  const [active, setActive] = useState(new Set());
+  const toggle = useCallback((tag) => { setActive((prev) => { const next = new Set(prev); next.has(tag) ? next.delete(tag) : next.add(tag); return next; }); }, []);
+  const filtered = useMemo(() => { if (active.size === 0) return news || []; return (news || []).filter((n) => n.tags?.some((t) => active.has(t))); }, [news, active]);
+  const dirColor = (d) => (d === 'bull' ? '#1D9E75' : d === 'bear' ? '#E5484D' : '#BA7517');
+  return (
+    <Card>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <div style={{ fontSize: 11, fontWeight: 700 }}>📰 SMART NEWS FILTER</div>
+        <button onClick={onRefresh} disabled={loadNews} style={{ fontSize: 9, padding: '4px 10px', borderRadius: 6, border: '1px solid var(--border)', background: 'transparent', color: 'var(--muted)', cursor: loadNews ? 'default' : 'pointer' }}>
+          {loadNews ? '⟳ đang tải...' : '🔄 Cập nhật'}
+        </button>
+      </div>
+      {allTags.length > 0 && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+          {allTags.map((t) => (
+            <button key={t} onClick={() => toggle(t)} style={{ fontSize: 10, padding: '3px 10px', borderRadius: 999, border: '1px solid var(--border)', cursor: 'pointer', background: active.has(t) ? '#378ADD33' : 'transparent', color: active.has(t) ? '#378ADD' : 'var(--muted)' }}>{t}</button>
+>>>>>>> f88e31c2016c3983ba8f20f73910d839eb684740
           ))}
         </div>
       )}
@@ -170,7 +302,11 @@ function NewsFilter({ news, loadNews, onRefresh }) {
           <div key={i} style={{ fontSize: 11, background: 'var(--card2)', borderRadius: 8, padding: '7px 10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
               <span style={{ flex: 1 }}>{n.title}</span>
+<<<<<<< HEAD
               <span style={{ color: n.direction === 'bull' ? 'var(--green)' : n.direction === 'bear' ? 'var(--red)' : 'var(--amber)', flexShrink: 0 }}>{n.direction === 'bull' ? '🟢' : n.direction === 'bear' ? '🔴' : '🟡'}</span>
+=======
+              <span style={{ color: dirColor(n.direction), flexShrink: 0 }}>{n.direction === 'bull' ? '🟢' : n.direction === 'bear' ? '🔴' : '🟡'}</span>
+>>>>>>> f88e31c2016c3983ba8f20f73910d839eb684740
             </div>
             <div style={{ fontSize: 9, color: 'var(--muted)' }}>{n.source} · {n.age}</div>
           </div>
@@ -178,7 +314,12 @@ function NewsFilter({ news, loadNews, onRefresh }) {
       </div>
     </Card>
   );
+<<<<<<< HEAD
 }
+=======
+});
+
+>>>>>>> f88e31c2016c3983ba8f20f73910d839eb684740
 export default function CommandCenterTab({ s, ti, mh, verdict, bias, sigLabel, sigCol, weights, stress, bsEvents, news, loadNews, fetchNews }) {
   const { drivers, summary, confidence } = useMarketVerdict({
     pk1Score: ti?.pk1Score, pk2Score: mh?.pk2Score, dxyChg: s?.dxy_chg,
@@ -190,7 +331,11 @@ export default function CommandCenterTab({ s, ti, mh, verdict, bias, sigLabel, s
     <div style={{ display: 'grid', gap: 10 }}>
       <ActionBanner verdict={verdict} bias={bias} sigLabel={sigLabel} sigCol={sigCol}
         setup={{ comex: s?.comex, sl: s?.sl, tp1: s?.tp1, tp2: s?.tp2 }} />
+<<<<<<< HEAD
       
+=======
+
+>>>>>>> f88e31c2016c3983ba8f20f73910d839eb684740
       <div style={{ fontSize: 9, color: 'var(--muted)' }}>Độ tin cậy phân rã: {confidence}</div>
 
       <Card>
@@ -204,6 +349,7 @@ export default function CommandCenterTab({ s, ti, mh, verdict, bias, sigLabel, s
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 10 }}>
+<<<<<<< HEAD
         <SessionHeatmap sessionByWeekday={sessionStats.sessionByWeekday} />
         <DecisionClock s={s} />
       </div>
@@ -212,3 +358,22 @@ export default function CommandCenterTab({ s, ti, mh, verdict, bias, sigLabel, s
     </div>
   );
 }
+=======
+        <CycleRadar
+          sessionReturns={sessionStats.sessionReturns}
+          dataReady={sessionStats.dataReady}
+          distinctDays={sessionStats.distinctDays}
+          minDaysRequired={sessionStats.minDaysRequired}
+        />
+        <DecisionClock s={s} />
+      </div>
+
+      <TrapZoneWidget />
+
+      <SessionHeatmap sessionByWeekday={sessionStats.sessionByWeekday} />
+
+      <NewsFilter news={news} loadNews={loadNews} onRefresh={fetchNews} />
+    </div>
+  );
+}
+>>>>>>> f88e31c2016c3983ba8f20f73910d839eb684740
